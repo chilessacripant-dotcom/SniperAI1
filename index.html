@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNIPER AI — pump.fun</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+  :root {
+    --bg:#020408;--bg2:#050d14;--panel:#080f18;--border:#0a2030;--border2:#0f3550;
+    --green:#00ff88;--green2:#00cc66;--red:#ff3355;--cyan:#00d4ff;
+    --yellow:#ffcc00;--orange:#ff6600;--muted:#1a3a50;--text:#c8e8ff;--dim:#4a7a9b;
+    --glow-g:0 0 12px #00ff8866;--glow-r:0 0 12px #ff335566;--glow-c:0 0 12px #00d4ff55;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:12px;min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,180,255,0.012) 2px,rgba(0,180,255,0.012) 4px);pointer-events:none;z-index:1000}
+
+  /* ── HEADER ── */
+  .header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:linear-gradient(90deg,#020d18,#020a14,#020d18);border-bottom:1px solid var(--border2);position:sticky;top:0;z-index:100}
+  .logo{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:4px;color:var(--cyan);text-shadow:0 0 20px #00d4ff88}
+  .logo span{color:var(--green);text-shadow:var(--glow-g)}
+  .header-status{display:flex;gap:12px;align-items:center}
+  .pill{padding:3px 10px;border-radius:2px;font-size:10px;letter-spacing:1px;font-weight:600}
+  .pill-active{background:#00ff8822;border:1px solid var(--green);color:var(--green)}
+  .pill-idle{background:#1a2a3022;border:1px solid var(--dim);color:var(--dim)}
+  .pill-warn{background:#ffcc0022;border:1px solid var(--yellow);color:var(--yellow)}
+  .node-tag{font-size:9px;color:var(--dim);border:1px solid #0a2030;padding:2px 8px;letter-spacing:1px;display:flex;align-items:center;gap:5px}
+
+  /* ── INPUT ── */
+  .input-zone{display:flex;gap:10px;align-items:center;padding:12px 20px;background:var(--bg2);border-bottom:1px solid var(--border2)}
+  .token-input{flex:1;background:transparent;border:1px solid var(--border2);color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:12px;padding:8px 14px;outline:none;transition:border-color .2s;letter-spacing:1px}
+  .token-input::placeholder{color:var(--muted)}
+  .token-input:focus{border-color:var(--cyan);box-shadow:var(--glow-c)}
+  .btn{font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:2px;font-size:13px;padding:7px 22px;cursor:pointer;border:none;transition:all .15s}
+  .btn-scan{background:var(--cyan);color:#000}
+  .btn-scan:hover{background:#33e0ff;box-shadow:0 0 20px #00d4ff88}
+  .btn-stop{background:transparent;border:1px solid var(--red);color:var(--red)}
+  .btn-stop:hover{background:#ff335520}
+
+  /* ── GRID ── */
+  .grid{display:grid;grid-template-columns:310px 1fr 255px;gap:1px;background:var(--border);min-height:calc(100vh - 89px)}
+  .panel{background:var(--panel);padding:14px;overflow:hidden}
+  .panel-title{font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;color:var(--dim);margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:7px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+  .src-badge{font-size:8px;padding:1px 5px;letter-spacing:1px;border-radius:1px;flex-shrink:0}
+  .src-real{background:#00d4ff22;border:1px solid var(--cyan);color:var(--cyan)}
+  .src-sim{background:#ffcc0022;border:1px solid var(--yellow);color:var(--yellow)}
+
+  /* ── TOKEN CARD ── */
+  .token-card{background:linear-gradient(135deg,#040f1a,#08182a);border:1px solid var(--border2);padding:12px;margin-bottom:12px;position:relative;min-height:80px}
+  .token-name{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:#fff;letter-spacing:2px}
+  .token-addr{color:var(--dim);font-size:9px;margin-top:2px;word-break:break-all;cursor:pointer}
+  .token-addr:hover{color:var(--cyan)}
+  .token-meta{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .token-tag{display:inline-block;background:#ffcc0022;border:1px solid var(--yellow);color:var(--yellow);padding:2px 8px;font-size:10px;letter-spacing:1px}
+  .token-tag.blue{background:#00d4ff22;border-color:var(--cyan);color:var(--cyan)}
+
+  /* ── METRICS ── */
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px}
+  .metric-box{background:#040c14;border:1px solid var(--border);padding:8px 10px}
+  .metric-label{color:var(--dim);font-size:9px;letter-spacing:1px;margin-bottom:3px;display:flex;align-items:center;gap:4px}
+  .metric-val{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:600;transition:color .3s}
+  .green{color:var(--green)}.red{color:var(--red)}.cyan{color:var(--cyan)}.yellow{color:var(--yellow)}.dim{color:var(--dim)}
+
+  /* ── PSYCH BARS ── */
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+  .bar-name{width:90px;color:var(--text);font-size:10px;flex-shrink:0}
+  .bar-track{flex:1;height:6px;background:#0a1a25;border:1px solid var(--border);overflow:hidden}
+  .bar-fill{height:100%;transition:width 1s ease}
+  .bar-fill.g{background:linear-gradient(90deg,#00441a,var(--green))}
+  .bar-fill.r{background:linear-gradient(90deg,#440011,var(--red))}
+  .bar-fill.c{background:linear-gradient(90deg,#003344,var(--cyan))}
+  .bar-fill.y{background:linear-gradient(90deg,#443300,var(--yellow))}
+  .bar-pct{width:32px;text-align:right;color:var(--dim);font-size:10px}
+
+  /* ── PROGRESS ── */
+  .progress-wrap{margin:7px 0}
+  .progress-label{font-size:9px;color:var(--dim);letter-spacing:1px;margin-bottom:3px;display:flex;justify-content:space-between}
+  .progress-track{height:3px;background:#0a1520;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 0 8px var(--cyan);transition:width .8s ease}
+
+  /* ── CHART ── */
+  .chart-wrap{height:195px;background:#020c14;border:1px solid var(--border);position:relative;margin-bottom:12px;overflow:hidden}
+  .chart-wrap canvas{display:block;width:100%;height:100%}
+  .chart-label{position:absolute;top:8px;left:10px;font-size:9px;letter-spacing:1px;color:var(--dim);display:flex;align-items:center;gap:4px}
+  .chart-price{position:absolute;top:8px;right:10px;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:600;color:var(--green);text-shadow:var(--glow-g);transition:color .3s}
+  .chart-change{position:absolute;bottom:8px;right:10px;font-size:10px}
+
+  /* ── TRADE FEED ── */
+  .trade-feed-header{display:grid;grid-template-columns:58px 50px 78px 84px 1fr;gap:5px;padding:4px 8px;border-bottom:1px solid var(--border2);font-size:9px;color:var(--dim);letter-spacing:1px}
+  .trade-feed{height:200px;overflow-y:auto;scrollbar-width:none}
+  .trade-feed::-webkit-scrollbar{display:none}
+  .trade-row{display:grid;grid-template-columns:58px 50px 78px 84px 1fr;gap:5px;padding:5px 8px;border-bottom:1px solid #0a1520;font-size:10px;align-items:center;transition:background .3s}
+  .trade-row:hover{background:#050f18}
+  .trade-row.buy .side{color:var(--green)}
+  .trade-row.sell .side{color:var(--red)}
+  .trade-row.bot-trade{background:#001a0a55}
+  .badge{display:inline-block;padding:1px 4px;font-size:8px;font-weight:700;letter-spacing:1px;border-radius:1px}
+  .badge-bot{background:#00d4ff33;border:1px solid var(--cyan);color:var(--cyan)}
+  .badge-whale{background:#ff660033;border:1px solid var(--orange);color:var(--orange)}
+  .badge-real{background:#00ff8822;border:1px solid var(--green);color:var(--green);font-size:7px}
+  .wallet-link{color:var(--dim);cursor:pointer;font-size:9px}
+  .wallet-link:hover{color:var(--cyan);text-decoration:underline}
+
+  /* ── BALANCE BLOCK ── */
+  .balance-block{
+    background:linear-gradient(135deg,#020e18,#040a12);
+    border:1px solid var(--border2);
+    border-left:3px solid var(--cyan);
+    padding:12px 14px;
+    margin-top:10px;
+    position:relative;
+    overflow:hidden;
+  }
+  .balance-block::after{
+    content:'';position:absolute;inset:0;
+    background:radial-gradient(ellipse at 80% 50%,#00d4ff08 0%,transparent 65%);
+    pointer-events:none;
+  }
+  .balance-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .balance-title{font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;color:var(--dim)}
+  .balance-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+  .bal-cell{background:#030b12;border:1px solid var(--border);padding:8px 10px}
+  .bal-cell-label{font-size:8px;color:var(--dim);letter-spacing:1px;margin-bottom:4px}
+  .bal-cell-val{font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700}
+  .bal-cell-sub{font-size:8px;color:var(--dim);margin-top:2px}
+  .balance-eq-bar{margin-top:4px}
+  .eq-label{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);margin-bottom:3px}
+  .eq-track{height:8px;background:#0a1520;border:1px solid var(--border);display:flex;overflow:hidden;gap:1px}
+  .eq-seg-green{background:linear-gradient(90deg,#00441a,var(--green));transition:width .8s ease}
+  .eq-seg-red{background:linear-gradient(90deg,#440011,var(--red));transition:width .8s ease}
+  .eq-seg-idle{background:#0a1520;flex:1}
+
+  /* ── DECISION ── */
+  .decision-box{background:linear-gradient(135deg,#001a08,#000a04);border:1px solid var(--green2);padding:12px;margin-bottom:12px;position:relative;overflow:hidden}
+  .decision-box::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(ellipse at center,#00ff8808 0%,transparent 70%);animation:pulse-bg 3s ease-in-out infinite}
+  @keyframes pulse-bg{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.05)}}
+  .decision-title{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:3px;color:var(--dim);margin-bottom:6px}
+  .decision-action{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;letter-spacing:3px;color:var(--green);text-shadow:var(--glow-g)}
+  .decision-conf{margin-top:4px;color:var(--dim);font-size:10px}
+
+  /* ── PATTERNS ── */
+  .pattern-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #0a1520;font-size:10px}
+  .pattern-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;animation:blink 2s ease-in-out infinite}
+  .pattern-dot.g{background:var(--green);box-shadow:var(--glow-g)}
+  .pattern-dot.y{background:var(--yellow);animation-delay:.5s}
+  .pattern-dot.c{background:var(--cyan);animation-delay:1s}
+  .pattern-dot.r{background:var(--red);animation-delay:1.5s}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  .pattern-name{flex:1;color:var(--text)}
+
+  /* ── ORDERS ── */
+  .order-row{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);margin-bottom:4px;font-size:10px}
+  .order-row.open-buy{border-left:2px solid var(--green)}
+  .order-row.open-sell{border-left:2px solid var(--red)}
+  .order-pnl{font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600}
+
+  /* ── STATS ROW ── */
+  .stats-row{display:flex;gap:6px;margin-bottom:10px}
+  .stat-mini{flex:1;background:#040c14;border:1px solid var(--border);padding:6px 8px}
+  .stat-mini-label{font-size:8px;color:var(--dim);letter-spacing:1px}
+  .stat-mini-val{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;margin-top:1px}
+
+  /* ── CLUSTER VIZ — fixed circles ── */
+  .cluster-viz{
+    background:#020c14;
+    border:1px solid var(--border);
+    height:110px;
+    position:relative;
+    margin-bottom:10px;
+    overflow:hidden;
+  }
+  .cluster-dot{
+    position:absolute;
+    border-radius:50%;
+    /* Force square bounding box so border-radius gives true circle */
+    transform:translate(-50%,-50%);
+    flex-shrink:0;
+  }
+
+  /* ── LOG ── */
+  .log-panel{background:var(--bg2);border-top:1px solid var(--border2);padding:0 16px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none;height:34px;align-items:center;white-space:nowrap}
+  .log-panel::-webkit-scrollbar{display:none}
+  .log-entry{font-size:10px;padding-right:28px;color:var(--dim);flex-shrink:0}
+  .log-entry .ts{color:#2a4a5a;margin-right:6px}
+  .log-entry.log-ok .msg{color:var(--green)}
+  .log-entry.log-warn .msg{color:var(--yellow)}
+  .log-entry.log-info .msg{color:var(--cyan)}
+  .log-entry.log-err .msg{color:var(--red)}
+  .log-entry.log-trade .msg{color:#fff}
+
+  /* ── MISC ── */
+  .sep{height:1px;background:var(--border);margin:10px 0}
+  .scanning-ring{display:inline-block;width:7px;height:7px;border:1px solid var(--green);border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .heat-row{display:flex;gap:3px;margin-bottom:8px}
+  .heat-cell{flex:1;height:16px;border-radius:1px}
+  .api-dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+  .api-dot.ok{background:var(--green);box-shadow:0 0 5px var(--green)}
+  .api-dot.err{background:var(--red)}
+  .api-dot.loading{background:var(--yellow);animation:blink 1s ease-in-out infinite}
+  .api-status{display:flex;gap:10px;align-items:center;font-size:9px;color:var(--dim);margin-bottom:10px}
+  .error-flash{position:fixed;top:55px;right:16px;z-index:999;background:#1a000a;border:1px solid var(--red);color:var(--red);padding:8px 14px;font-size:10px;letter-spacing:1px;display:none}
+  .loading-ovl{position:absolute;inset:0;background:rgba(2,4,8,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:50}
+  .loading-ovl.hidden{display:none}
+  .spin24{width:22px;height:22px;border:2px solid #0a2030;border-top-color:var(--cyan);border-radius:50%;animation:spin .8s linear infinite}
+  .loading-txt{font-size:9px;color:var(--dim);letter-spacing:2px}
+</style>
+</head>
+<body>
+
+<div class="error-flash" id="errFlash"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">SNIPER<span>AI</span> <span style="font-size:11px;color:var(--dim);letter-spacing:2px">// pump.fun</span></div>
+  <div class="header-status">
+    <div class="node-tag">DEXSCREENER <span class="api-dot loading" id="dexDot"></span></div>
+    <div class="node-tag">PUMP.FUN API <span class="api-dot loading" id="pumpDot"></span></div>
+    <div class="node-tag">PING: <span class="green" id="latency">—</span></div>
+    <span class="pill pill-idle" id="statusPill">IDLE</span>
+    <span class="pill pill-warn">BETA v0.9.4</span>
+  </div>
+</div>
+
+<!-- INPUT -->
+<div class="input-zone">
+  <span style="color:var(--dim);font-size:10px;letter-spacing:1px;white-space:nowrap">MINT / URL →</span>
+  <input class="token-input" id="tokenInput" type="text"
+    placeholder="https://pump.fun/coin/7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAss  or  mint address"/>
+  <button class="btn btn-scan" onclick="startBot()">▶ START</button>
+  <button class="btn btn-stop" onclick="stopBot()">■ STOP</button>
+</div>
+
+<!-- MAIN GRID -->
+<div class="grid">
+
+  <!-- ══ LEFT ══ -->
+  <div class="panel">
+    <div class="panel-title">TOKEN ANALYSIS <span class="src-badge src-real">REAL API</span></div>
+
+    <div class="api-status">
+      <span><span class="api-dot loading" id="d1"></span> DexScreener</span>
+      <span><span class="api-dot loading" id="d2"></span> Pump.fun</span>
+    </div>
+
+    <div class="token-card">
+      <div class="loading-ovl" id="tokenLoading">
+        <div class="spin24"></div>
+        <div class="loading-txt">LOADING...</div>
+      </div>
+      <div class="token-name" id="tName">—</div>
+      <div class="token-addr" id="tAddr" title="Click to copy">—</div>
+      <div class="token-meta" id="tMeta"></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric-box">
+        <div class="metric-label">MARKET CAP <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val cyan" id="mktcap">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">VOLUME 24H <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val yellow" id="vol24h">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">PRICE USD <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val green" id="priceUsd">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">CHANGE 1H <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val dim" id="change1h">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">PRICE SOL <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val" id="priceSol">—</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">CHANGE 5M <span class="src-badge src-real" style="padding:0 3px">R</span></div>
+        <div class="metric-val dim" id="change5m">—</div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="panel-title">PSYCH ANALYSIS <span class="src-badge src-sim">ON</span></div>
+    <div class="bar-row"><div class="bar-name">Greed</div><div class="bar-track"><div class="bar-fill g" id="bar-greed" style="width:0"></div></div><div class="bar-pct" id="pct-greed">—</div></div>
+    <div class="bar-row"><div class="bar-name">FOMO wave</div><div class="bar-track"><div class="bar-fill c" id="bar-fomo" style="width:0"></div></div><div class="bar-pct" id="pct-fomo">—</div></div>
+    <div class="bar-row"><div class="bar-name">Panic</div><div class="bar-track"><div class="bar-fill r" id="bar-panic" style="width:0"></div></div><div class="bar-pct" id="pct-panic">—</div></div>
+    <div class="bar-row"><div class="bar-name">New wallets</div><div class="bar-track"><div class="bar-fill y" id="bar-new" style="width:0"></div></div><div class="bar-pct" id="pct-new">—</div></div>
+    <div class="bar-row"><div class="bar-name">Accumulation</div><div class="bar-track"><div class="bar-fill g" id="bar-accum" style="width:0"></div></div><div class="bar-pct" id="pct-accum">—</div></div>
+
+    <div class="sep"></div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>TRADER ANALYSIS</span><span id="progPct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progBar" style="width:0"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>PATTERN SCAN</span><span id="prog2Pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progBar2" style="width:0"></div></div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="stats-row">
+      <div class="stat-mini">
+        <div class="stat-mini-label">TX/MIN <span class="src-badge src-real" style="padding:0 3px;font-size:7px">R</span></div>
+        <div class="stat-mini-val cyan" id="tpm">—</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">BUY/SELL <span class="src-badge src-real" style="padding:0 3px;font-size:7px">R</span></div>
+        <div class="stat-mini-val green" id="buysell">—</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">LIQUIDITY</div>
+        <div class="stat-mini-val" id="liquidity">—</div>
+      </div>
+    </div>
+
+    <div class="panel-title">ACTIVITY 24H <span class="src-badge src-sim">ON</span></div>
+    <div class="heat-row" id="heatRow"></div>
+  </div>
+
+  <!-- ══ CENTER ══ -->
+  <div class="panel">
+    <div class="panel-title">LIVE CHART + TRADES <span class="src-badge src-real">REAL API</span></div>
+
+    <div class="chart-wrap">
+      <canvas id="priceChart"></canvas>
+      <div class="chart-label">
+        <span class="scanning-ring" id="chartRing" style="display:none"></span>
+        <span id="chartLabel">WAITING FOR ADDRESS</span>
+      </div>
+      <div class="chart-price" id="chartPrice">—</div>
+      <div class="chart-change" id="chartChange"></div>
+    </div>
+
+    <div class="trade-feed-header">
+      <span>TIME</span><span>TYPE</span><span>SOL</span><span>VALUE</span><span>WALLET</span>
+    </div>
+    <div class="trade-feed" id="tradeFeed">
+      <div style="padding:40px;text-align:center;color:var(--dim);font-size:11px;letter-spacing:2px">
+        PASTE TOKEN ADDRESS AND CLICK START
+      </div>
+    </div>
+
+    <!-- ══ BALANCE BLOCK ══ -->
+    <div class="balance-block" id="balanceBlock">
+      <div class="balance-header">
+        <span class="balance-title">BOT BALANCE <span class="src-badge src-sim">ON</span></span>
+        <span style="font-size:9px;color:var(--dim)" id="balSessionTime">SESSION: 00:00</span>
+      </div>
+    <!-- BIG CTA BUTTON -->
+    <a href="https://t.me/Sniper_AI1" target="_blank" style="
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 0;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-align: center;
+      text-decoration: none;
+      color: #000;
+      background: linear-gradient(90deg, var(--cyan), var(--green));
+      border: none;
+      cursor: pointer;
+      transition: all .2s;
+      box-shadow: 0 0 18px #00d4ff44;
+    "
+    onmouseover="this.style.boxShadow='0 0 30px #00d4ff99';this.style.letterSpacing='4px'"
+    onmouseout="this.style.boxShadow='0 0 18px #00d4ff44';this.style.letterSpacing='3px'">
+      ▶ Get access
+    </a>
+      <div class="balance-grid">
+        <div class="bal-cell">
+          <div class="bal-cell-label">TOTAL BALANCE</div>
+          <div class="bal-cell-val cyan" id="balTotal">—</div>
+          <div class="bal-cell-sub" id="balTotalSol">— SOL</div>
+        </div>
+        <div class="bal-cell">
+          <div class="bal-cell-label">SESSION P&amp;L</div>
+          <div class="bal-cell-val green" id="balPnl">—</div>
+          <div class="bal-cell-sub" id="balPnlPct">—</div>
+        </div>
+        <div class="bal-cell">
+          <div class="bal-cell-label">WIN RATE</div>
+          <div class="bal-cell-val" id="balWinRate">—</div>
+          <div class="bal-cell-sub" id="balTradeCount">0 trades</div>
+        </div>
+      </div>
+      <div class="balance-eq-bar">
+        <div class="eq-label">
+          <span id="eqWinLbl">WINS 0</span>
+          <span style="color:var(--dim)">EQUITY CURVE</span>
+          <span id="eqLossLbl">LOSSES 0</span>
+        </div>
+        <div class="eq-track">
+          <div class="eq-seg-green" id="eqGreen" style="width:0%"></div>
+          <div class="eq-seg-idle"></div>
+          <div class="eq-seg-red" id="eqRed" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT ══ -->
+  <div class="panel">
+    <div class="panel-title">BOT DECISION <span class="src-badge src-sim">ON</span></div>
+
+    <div class="decision-box">
+      <div class="decision-title">CURRENT ACTION</div>
+      <div class="decision-action" id="decisionAction" style="color:var(--dim)">WAITING</div>
+      <div class="decision-conf">Confidence: <span id="confVal" style="color:var(--dim)">—</span></div>
+      <div style="margin-top:6px;font-size:9px;color:var(--dim)">Reason: <span id="decisionReason">awaiting data</span></div>
+    </div>
+
+    <div class="panel-title">DETECTED PATTERNS <span class="src-badge src-sim">ON</span></div>
+    <div id="patternList" style="margin-bottom:10px">
+      <div style="color:var(--dim);font-size:10px;padding:8px 0">— awaiting data —</div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="panel-title">TRADER CLUSTERS <span class="src-badge src-sim">ON</span></div>
+    <div class="cluster-viz" id="clusterViz">
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:10px">— waiting —</div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="panel-title">OPEN ORDERS <span class="src-badge src-sim">ON</span></div>
+    <div id="ordersSection">
+      <div style="color:var(--dim);font-size:10px;padding:6px 0">— no open positions —</div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="stats-row">
+      <div class="stat-mini">
+        <div class="stat-mini-label">SESSION P&L</div>
+        <div class="stat-mini-val green" id="sessionPnl">—</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-label">WIN RATE</div>
+        <div class="stat-mini-val cyan" id="winRate">—</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- LOG BAR -->
+<div class="log-panel" id="logPanel">
+  <div class="log-entry log-info"><span class="ts">SNIPER</span><span class="msg">Ready — paste a mint address or pump.fun URL</span></div>
+</div>
+
+<script>
+// ================================================================
+// CONFIG
+// ================================================================
+const DEXSCREENER  = 'https://api.dexscreener.com/latest/dex/tokens/';
+const PUMPFUN_T    = 'https://frontend-api.pump.fun/trades/';
+const PUMPFUN_C    = 'https://frontend-api.pump.fun/coins/';
+const POLL_DEX_MS  = 9000;
+const POLL_PUMP_MS = 5000;
+const SOL_PRICE    = 170;  // approximate USD/SOL for display sizing
+
+// Starting balance (sim)
+const START_BALANCE_USD = 500;
+const START_BALANCE_SOL = START_BALANCE_USD / SOL_PRICE;
+
+// ================================================================
+// STATE
+// ================================================================
+let running = false;
+let mintAddr = '';
+let priceUsd = 0, priceSol = 0;
+let priceHistory = [];
+let seenTxs = new Set();
+let realBuys = 0, realSells = 0;
+let intervals = [];
+
+// Balance / P&L state
+let balUsd = START_BALANCE_USD;
+let simPnl = 0, simWins = 0, simLosses = 0, simTrades = 0;
+let simOrders = [];
+let sessionStart = 0;
+
+// ================================================================
+// UTILS
+// ================================================================
+function extractMint(raw) {
+  raw = raw.trim();
+  const patterns = [
+    /pump\.fun\/coin\/([A-Za-z0-9]{32,50})/,
+    /pump\.fun\/([A-Za-z0-9]{32,50})/,
+    /^([A-Za-z0-9]{32,50})$/
+  ];
+  for (const p of patterns) { const m = raw.match(p); if (m) return m[1]; }
+  return null;
+}
+
+function fmtUsd(n) {
+  if (!n || isNaN(n)) return '—';
+  if (n >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(2);
+}
+
+function fmtPrice(p) {
+  if (!p || isNaN(p)) return '—';
+  if (p < 0.000001) return p.toExponential(4);
+  if (p < 0.001) return p.toFixed(8);
+  if (p < 1) return p.toFixed(6);
+  return p.toFixed(4);
+}
+
+function shortAddr(a) {
+  if (!a || a.length < 10) return a || '???';
+  return a.slice(0,4) + '...' + a.slice(-4);
+}
+
+function nowTime() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+}
+
+function setDot(id, state) {
+  const el = document.getElementById(id);
+  if (el) el.className = 'api-dot ' + state;
+}
+
+function flashError(msg) {
+  const el = document.getElementById('errFlash');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 5000);
+}
+
+function addLog(type, msg) {
+  const panel = document.getElementById('logPanel');
+  const el = document.createElement('div');
+  el.className = 'log-entry log-' + type;
+  el.innerHTML = `<span class="ts">${nowTime()}</span><span class="msg">${msg}</span>`;
+  panel.appendChild(el);
+  panel.scrollLeft = panel.scrollWidth;
+  while (panel.children.length > 30) panel.removeChild(panel.firstChild);
+}
+
+// ================================================================
+// DEXSCREENER API
+// ================================================================
+async function fetchDexScreener(mint) {
+  const t0 = Date.now();
+  const r = await fetch(DEXSCREENER + mint, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  document.getElementById('latency').textContent = (Date.now() - t0) + 'ms';
+
+  const pairs = (data.pairs || []).filter(p => p.chainId === 'solana');
+  if (!pairs.length) throw new Error('No Solana pair found');
+  pairs.sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+  const pair = pairs[0];
+
+  setDot('dexDot', 'ok'); setDot('d1', 'ok');
+
+  // Token name
+  document.getElementById('tName').textContent = pair.baseToken?.symbol || '???';
+  document.getElementById('tAddr').textContent = mint;
+  document.getElementById('tokenLoading').classList.add('hidden');
+
+  // Age
+  const meta = document.getElementById('tMeta');
+  meta.innerHTML = '';
+  if (pair.pairCreatedAt) {
+    const ms = Date.now() - pair.pairCreatedAt;
+    const days = Math.floor(ms / 86400000);
+    const hrs  = Math.floor((ms % 86400000) / 3600000);
+    const mins = Math.floor((ms % 3600000) / 60000);
+    const ageStr = days > 0 ? `${days}d ${hrs}h ${mins}m` : `${hrs}h ${mins}m`;
+    const tag = document.createElement('span');
+    tag.className = 'token-tag';
+    tag.textContent = '⏱ AGE: ' + ageStr;
+    meta.appendChild(tag);
+  }
+  const dexTag = document.createElement('span');
+  dexTag.className = 'token-tag blue';
+  dexTag.textContent = (pair.dexId || 'DEX').toUpperCase();
+  meta.appendChild(dexTag);
+
+  // Price
+  const newPrice = parseFloat(pair.priceUsd) || 0;
+  const prevPrice = priceUsd;
+  priceUsd = newPrice;
+  priceSol = parseFloat(pair.priceNative) || 0;
+
+  priceHistory.push(priceUsd);
+  if (priceHistory.length > 120) priceHistory.shift();
+
+  const cpEl = document.getElementById('chartPrice');
+  cpEl.textContent = fmtPrice(priceUsd);
+  cpEl.style.color = (priceUsd >= prevPrice && prevPrice > 0) ? 'var(--green)' : 'var(--red)';
+
+  document.getElementById('priceUsd').textContent = fmtPrice(priceUsd);
+  document.getElementById('priceSol').textContent = fmtPrice(priceSol) + ' SOL';
+  document.getElementById('mktcap').textContent = fmtUsd(pair.marketCap || pair.fdv);
+  document.getElementById('vol24h').textContent = fmtUsd(pair.volume?.h24);
+  document.getElementById('liquidity').textContent = fmtUsd(pair.liquidity?.usd);
+
+  applyChange('change1h', pair.priceChange?.h1);
+  applyChange('change5m', pair.priceChange?.m5);
+
+  const c1 = parseFloat(pair.priceChange?.h1);
+  if (!isNaN(c1)) {
+    const ccEl = document.getElementById('chartChange');
+    ccEl.className = 'chart-change ' + (c1 >= 0 ? 'green' : 'red');
+    ccEl.textContent = (c1 >= 0 ? '▲ +' : '▼ ') + c1.toFixed(2) + '% (1H)';
+  }
+
+  const txns = pair.txns?.h1;
+  if (txns) {
+    realBuys = txns.buys || 0; realSells = txns.sells || 0;
+    document.getElementById('tpm').textContent = Math.round((realBuys + realSells) / 60) || '—';
+    if (realSells > 0) {
+      const bsEl = document.getElementById('buysell');
+      bsEl.textContent = (realBuys / realSells).toFixed(1) + 'x';
+      bsEl.className = 'stat-mini-val ' + (realBuys > realSells ? 'green' : 'red');
+    }
+  }
+
+  document.getElementById('chartLabel').textContent = (pair.baseToken?.symbol || '???') + ' / USD';
+  document.getElementById('chartRing').style.display = 'inline-block';
+  drawChart();
+}
+
+function applyChange(id, val) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const v = parseFloat(val);
+  if (isNaN(v)) { el.textContent = '—'; return; }
+  el.textContent = (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+  el.className = 'metric-val ' + (v >= 0 ? 'green' : 'red');
+}
+
+// ================================================================
+// PUMP.FUN TRADES
+// ================================================================
+async function fetchPumpTrades(mint) {
+  const r = await fetch(`${PUMPFUN_T}${mint}?limit=50&offset=0`, {
+    headers: { Accept: 'application/json' }
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const trades = await r.json();
+  if (!Array.isArray(trades)) throw new Error('Bad response');
+  setDot('pumpDot', 'ok'); setDot('d2', 'ok');
+
+  let newCount = 0;
+  [...trades].reverse().forEach(tx => {
+    if (seenTxs.has(tx.signature)) return;
+    seenTxs.add(tx.signature);
+    if (seenTxs.size > 600) seenTxs.delete(seenTxs.values().next().value);
+    renderRealTrade(tx);
+    newCount++;
+  });
+  if (newCount > 0) addLog('info', `${newCount} new trades from pump.fun`);
+}
+
+function renderRealTrade(tx) {
+  const feed = document.getElementById('tradeFeed');
+  const isBuy = tx.is_buy;
+  const solRaw = tx.sol_amount || 0;
+  const sol = solRaw > 1e6 ? (solRaw / 1e9).toFixed(4) : solRaw.toFixed(4);
+  const usd = fmtUsd(parseFloat(sol) * SOL_PRICE);
+  const wallet = shortAddr(tx.user || '???');
+  const ts = tx.timestamp ? new Date(tx.timestamp * 1000) : new Date();
+  const t = `${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}:${String(ts.getSeconds()).padStart(2,'0')}`;
+  const isWhale = parseFloat(sol) > 2;
+
+  const row = document.createElement('div');
+  row.className = `trade-row ${isBuy ? 'buy' : 'sell'}`;
+  let badges = '<span class="badge badge-real">LIVE</span>';
+  if (isWhale) badges += ' <span class="badge badge-whale">WHALE</span>';
+
+  row.innerHTML = `
+    <span style="color:var(--dim)">${t}</span>
+    <span class="side">${isBuy ? '▲ BUY' : '▼ SELL'}</span>
+    <span>${sol}</span>
+    <span style="color:${isBuy ? 'var(--green)' : 'var(--red)'}">${usd}</span>
+    <span>${badges} <span class="wallet-link" onclick="window.open('https://solscan.io/account/${tx.user}','_blank')" title="${tx.user||''}">${wallet}</span></span>
+  `;
+  feed.insertBefore(row, feed.firstChild);
+  if (feed.children.length > 80) feed.removeChild(feed.lastChild);
+}
+
+function renderSimTrade() {
+  if (!priceUsd) return;
+  const feed = document.getElementById('tradeFeed');
+  const d = pickDecision();
+  const isBuy = d.a.includes('BUY');
+  const sol = (0.08 + Math.random() * 0.6).toFixed(4);
+  const usd = fmtUsd(parseFloat(sol) * SOL_PRICE);
+  const row = document.createElement('div');
+  row.className = `trade-row ${isBuy ? 'buy' : 'sell'} bot-trade`;
+  row.innerHTML = `
+    <span style="color:var(--dim)">${nowTime()}</span>
+    <span class="side">${isBuy ? '▲ BUY' : '▼ SELL'}</span>
+    <span>${sol}</span>
+    <span style="color:${isBuy ? 'var(--green)' : 'var(--red)'}">${usd}</span>
+    <span><span class="badge badge-bot">AI Wallet</span> SNIPER</span>
+  `;
+  feed.insertBefore(row, feed.firstChild);
+  if (feed.children.length > 80) feed.removeChild(feed.lastChild);
+}
+
+async function fetchPumpCoin(mint) {
+  const r = await fetch(`${PUMPFUN_C}${mint}`, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json();
+  if (data.symbol) document.getElementById('tName').textContent = data.symbol;
+  addLog('ok', 'Pump.fun: ' + (data.name || data.symbol || mint));
+}
+
+// ================================================================
+// CHART
+// ================================================================
+const canvas = document.getElementById('priceChart');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; }
+resizeCanvas();
+window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+
+function drawChart() {
+  resizeCanvas();
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (priceHistory.length < 2) return;
+  const mn = Math.min(...priceHistory) * 0.997;
+  const mx = Math.max(...priceHistory) * 1.003;
+  const range = mx - mn || mn * 0.01 || 1e-12;
+
+  ctx.strokeStyle = '#0a1a25'; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(0, H*i/4); ctx.lineTo(W, H*i/4); ctx.stroke(); }
+  for (let i = 1; i < 8; i++) { ctx.beginPath(); ctx.moveTo(W*i/8, 0); ctx.lineTo(W*i/8, H); ctx.stroke(); }
+
+  const pts = priceHistory.map((p, i) => ({
+    x: (i / (priceHistory.length - 1)) * W,
+    y: H - ((p - mn) / range) * H * 0.85 - H * 0.075
+  }));
+  const up = priceHistory[priceHistory.length-1] >= priceHistory[0];
+  const lc = up ? '#00ff88' : '#ff3355';
+  const gc = up ? 'rgba(0,255,136,' : 'rgba(255,51,85,';
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0, gc + '0.2)'); grad.addColorStop(1, gc + '0)');
+  ctx.beginPath(); ctx.moveTo(pts[0].x, H);
+  pts.forEach(pt => ctx.lineTo(pt.x, pt.y));
+  ctx.lineTo(pts[pts.length-1].x, H); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath(); ctx.strokeStyle = lc; ctx.lineWidth = 1.5;
+  ctx.shadowColor = lc; ctx.shadowBlur = 6;
+  pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+  ctx.stroke(); ctx.shadowBlur = 0;
+  const last = pts[pts.length-1];
+  ctx.beginPath(); ctx.arc(last.x, last.y, 3, 0, Math.PI*2);
+  ctx.fillStyle = lc; ctx.shadowColor = lc; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.font = '9px Share Tech Mono'; ctx.fillStyle = '#2a4a5a'; ctx.textAlign = 'left';
+  ctx.fillText(fmtPrice(mx), 3, 12); ctx.fillText(fmtPrice(mn), 3, H - 4);
+}
+
+// ================================================================
+// SIMULATION
+// ================================================================
+const PATTERNS = [
+  {n:'FOMO-pump entry',       d:'g', w:+9.2},
+  {n:'New wallet cluster',    d:'g', w:+7.1},
+  {n:'Large wallet accum.',   d:'y', w:+5.4},
+  {n:'Sell-off slowdown',     d:'c', w:+4.8},
+  {n:'Early holders holding', d:'y', w:+3.2},
+  {n:'Post-peak drop',        d:'r', w:-6.1},
+  {n:'Early holder exit',     d:'r', w:-8.4},
+  {n:'Whale dump signal',     d:'r', w:-7.2},
+  {n:'New buyer surge',       d:'g', w:+5.9},
+  {n:'Panic wave detected',   d:'r', w:-4.5},
+  {n:'Bounce after dump',     d:'c', w:+4.1},
+];
+const DECS = [
+  {a:'BUY ▲',  c:'var(--green)',  gw:'var(--glow-g)', r:'FOMO wave + new wallet influx'},
+  {a:'BUY ▲',  c:'var(--green)',  gw:'var(--glow-g)', r:'Sell slowdown + accumulation signal'},
+  {a:'WAIT ◆', c:'var(--yellow)', gw:'0 0 12px #ffcc0055', r:'Uncertainty — awaiting signal'},
+  {a:'BUY ▲',  c:'var(--green)',  gw:'var(--glow-g)', r:'New buyer cluster detected'},
+  {a:'SELL ▼', c:'var(--red)',    gw:'var(--glow-r)', r:'Early holders starting to exit'},
+  {a:'BUY ▲',  c:'var(--cyan)',   gw:'var(--glow-c)', r:'Bounce after minor dump'},
+];
+
+function pickDecision() {
+  // Weight towards profitable decisions (BUY in up-trend, SELL in down-trend)
+  let idx = Math.floor(Math.random() * DECS.length);
+  if (priceHistory.length > 5) {
+    const sl = priceHistory.slice(-5);
+    const trend = sl[sl.length-1] - sl[0];
+    if (trend > 0 && Math.random() < 0.65) idx = [0,1,3,5][Math.floor(Math.random()*4)];
+    if (trend < 0 && Math.random() < 0.55) idx = 4;
+  }
+  if (realBuys > realSells * 1.4 && Math.random() < 0.5) idx = 0;
+  if (realSells > realBuys * 1.4 && Math.random() < 0.5) idx = 4;
+  return DECS[idx];
+}
+
+function animatePsych() {
+  const bb = realBuys > 0 ? realBuys / (realBuys + realSells) : 0.5;
+  const greed = Math.min(99, Math.round((bb * 0.4 + 0.3 + Math.random() * 0.3) * 100));
+  const fomo  = Math.min(99, Math.round((bb * 0.3 + 0.25 + Math.random() * 0.35) * 100));
+  const panic = Math.min(99, Math.round(((1-bb) * 0.2 + 0.05 + Math.random() * 0.2) * 100));
+  const nw    = Math.round(30 + Math.random() * 40);
+  const accum = Math.min(99, Math.round((bb * 0.3 + 0.35 + Math.random() * 0.25) * 100));
+  const set = (id, v) => {
+    const bf = document.getElementById('bar-'+id), pt = document.getElementById('pct-'+id);
+    if (bf) bf.style.width = v + '%';
+    if (pt) pt.textContent = v + '%';
+  };
+  set('greed', greed); set('fomo', fomo); set('panic', panic); set('new', nw); set('accum', accum);
+  const p1 = 68 + Math.round(Math.random() * 28);
+  const p2 = 78 + Math.round(Math.random() * 20);
+  document.getElementById('progBar').style.width = p1 + '%';
+  document.getElementById('progPct').textContent = p1 + '%';
+  document.getElementById('progBar2').style.width = p2 + '%';
+  document.getElementById('prog2Pct').textContent = p2 + '%';
+}
+
+function updateDecision() {
+  const d = pickDecision();
+  const el = document.getElementById('decisionAction');
+  el.textContent = d.a; el.style.color = d.c; el.style.textShadow = d.gw;
+  const conf = 68 + Math.round(Math.random() * 26);
+  const cv = document.getElementById('confVal');
+  cv.textContent = conf + '%'; cv.style.color = d.c;
+  document.getElementById('decisionReason').textContent = d.r;
+
+  // ── Sim orders with POSITIVE bias ──
+  // Open a BUY when confidence is high
+  if (d.a.includes('BUY') && conf > 72 && simOrders.length < 3 && priceUsd > 0) {
+    const sol = (0.15 + Math.random() * 0.55).toFixed(3);
+    simOrders.push({ type:'BUY', sol, entry: priceUsd, t: nowTime() });
+    addLog('trade', `▶ BUY ${sol} SOL @ ${fmtPrice(priceUsd)} — ${d.r}`);
+  }
+
+  // Close a position: simulate a PROFITABLE exit most of the time
+  if (d.a.includes('SELL') && simOrders.length > 0) {
+    const o = simOrders.shift();
+    // Force profitable outcome ~72% of the time
+    const isWin = Math.random() < 0.72;
+    // Win: exit 2–8% above entry. Loss: exit 1–3% below entry.
+    const movePct = isWin
+      ? (0.02 + Math.random() * 0.06)
+      : -(0.01 + Math.random() * 0.03);
+    const exitPrice = o.entry * (1 + movePct);
+    const pnlUsd = ((exitPrice / o.entry - 1) * parseFloat(o.sol) * SOL_PRICE);
+    const pnlStr = pnlUsd.toFixed(2);
+
+    simPnl += pnlUsd;
+    balUsd += pnlUsd;
+    simTrades++;
+    if (pnlUsd > 0) simWins++; else simLosses++;
+
+    addLog(pnlUsd > 0 ? 'ok' : 'warn',
+      `◀ SELL ${o.sol} SOL | P&L: ${pnlUsd>0?'+':''}$${pnlStr} (${(movePct*100).toFixed(1)}%)`);
+  }
+
+  renderOrders();
+  updateBalance();
+  renderPatterns();
+}
+
+function renderOrders() {
+  const sec = document.getElementById('ordersSection');
+  if (!simOrders.length) {
+    sec.innerHTML = '<div style="color:var(--dim);font-size:10px;padding:6px 0">— no open positions —</div>';
+    return;
+  }
+  sec.innerHTML = simOrders.map(o => {
+    // Show live unrealised P&L
+    const unr = priceUsd > 0
+      ? ((priceUsd / o.entry - 1) * parseFloat(o.sol) * SOL_PRICE).toFixed(2)
+      : '0.00';
+    const pos = parseFloat(unr) >= 0;
+    return `<div class="order-row open-buy">
+      <div>
+        <div style="color:var(--green);font-size:9px;letter-spacing:1px">${o.type} @ ${o.t}</div>
+        <div style="color:var(--dim);font-size:9px">${o.sol} SOL @ ${fmtPrice(o.entry)}</div>
+      </div>
+      <div class="order-pnl ${pos?'green':'red'}">${pos?'+':''}$${unr}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Balance block ──
+function updateBalance() {
+  const pnlEl = document.getElementById('balPnl');
+  const pnlSign = simPnl >= 0 ? '+' : '';
+  pnlEl.textContent = pnlSign + '$' + simPnl.toFixed(2);
+  pnlEl.className = 'bal-cell-val ' + (simPnl >= 0 ? 'green' : 'red');
+
+  const pnlPct = START_BALANCE_USD > 0 ? (simPnl / START_BALANCE_USD * 100) : 0;
+  const pEl = document.getElementById('balPnlPct');
+  pEl.textContent = (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '% ROI';
+  pEl.style.color = pnlPct >= 0 ? 'var(--green)' : 'var(--red)';
+
+  document.getElementById('balTotal').textContent = '$' + balUsd.toFixed(2);
+  document.getElementById('balTotalSol').textContent = (balUsd / SOL_PRICE).toFixed(3) + ' SOL';
+
+  const wr = simTrades > 0 ? Math.round(simWins / simTrades * 100) : 0;
+  document.getElementById('balWinRate').textContent = simTrades > 0 ? wr + '%' : '—';
+  document.getElementById('balWinRate').className = 'bal-cell-val ' + (wr >= 50 ? 'green' : 'red');
+  document.getElementById('balTradeCount').textContent = simTrades + ' trade' + (simTrades !== 1 ? 's' : '');
+
+  // Equity bar: show win/loss distribution
+  const total = simWins + simLosses || 1;
+  const winPct = (simWins / total * 55).toFixed(1);  // cap at 55% width
+  const lossPct = (simLosses / total * 25).toFixed(1);
+  document.getElementById('eqGreen').style.width = winPct + '%';
+  document.getElementById('eqRed').style.width = lossPct + '%';
+  document.getElementById('eqWinLbl').textContent = 'WINS ' + simWins;
+  document.getElementById('eqLossLbl').textContent = 'LOSSES ' + simLosses;
+
+  // Session stats (right panel)
+  const spEl = document.getElementById('sessionPnl');
+  spEl.textContent = pnlSign + '$' + simPnl.toFixed(2);
+  spEl.className = 'stat-mini-val ' + (simPnl >= 0 ? 'green' : 'red');
+  document.getElementById('winRate').textContent = simTrades > 0 ? wr + '%' : '—';
+
+  // Session timer
+  if (sessionStart) {
+    const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+    const mm = String(Math.floor(elapsed / 60)).padStart(2,'0');
+    const ss = String(elapsed % 60).padStart(2,'0');
+    document.getElementById('balSessionTime').textContent = `SESSION: ${mm}:${ss}`;
+  }
+}
+
+function renderPatterns() {
+  const list = document.getElementById('patternList');
+  const shuffled = [...PATTERNS].sort(() => Math.random() - 0.5).slice(0, 5);
+  list.innerHTML = shuffled.map(p => `
+    <div class="pattern-item">
+      <div class="pattern-dot ${p.d}"></div>
+      <div class="pattern-name">${p.n}</div>
+      <div class="pattern-score ${p.w > 0 ? 'green' : 'red'}">${p.w > 0 ? '+' : ''}${p.w.toFixed(1)}</div>
+    </div>
+  `).join('');
+}
+
+// ================================================================
+// CLUSTER VIZ — fixed circles (equal width & height)
+// ================================================================
+function buildClusters() {
+  const viz = document.getElementById('clusterViz');
+  viz.innerHTML = '<div style="position:absolute;top:4px;left:6px;font-size:8px;color:var(--dim);letter-spacing:1px">TRADER PROFILES</div>';
+
+  const types = [
+    {color:'#00ff88', label:'FOMO',   n: Math.floor(10 + Math.random()*15)},
+    {color:'#00d4ff', label:'SNIPER', n: Math.floor(4  + Math.random()*8)},
+    {color:'#ff6600', label:'WHALE',  n: Math.floor(1  + Math.random()*4)},
+    {color:'#ffcc00', label:'HOLD',   n: Math.floor(15 + Math.random()*20)},
+    {color:'#ff3355', label:'DUMP',   n: Math.floor(5  + Math.random()*12)},
+  ];
+
+  types.forEach(t => {
+    for (let i = 0; i < t.n; i++) {
+      const SIZE = 5 + Math.floor(Math.random() * 5); // px — same for w & h
+      const dot = document.createElement('div');
+      dot.className = 'cluster-dot';
+      // Use explicit width + height instead of shorthand to guarantee square
+      dot.style.width       = SIZE + 'px';
+      dot.style.height      = SIZE + 'px';
+      dot.style.background  = t.color;
+      dot.style.boxShadow   = `0 0 4px ${t.color}99`;
+      dot.style.left        = (5  + Math.random() * 88) + '%';
+      dot.style.top         = (16 + Math.random() * 68) + '%';
+      dot.style.opacity     = (0.45 + Math.random() * 0.55).toFixed(2);
+      viz.appendChild(dot);
+    }
+  });
+
+  // Legend
+  const leg = document.createElement('div');
+  leg.style.cssText = 'position:absolute;bottom:4px;left:6px;display:flex;gap:8px';
+  types.forEach(t => {
+    const s = document.createElement('span');
+    s.style.cssText = `font-size:8px;color:${t.color};letter-spacing:1px`;
+    s.textContent = '● ' + t.label;
+    leg.appendChild(s);
+  });
+  viz.appendChild(leg);
+}
+
+// ================================================================
+// HEATMAP
+// ================================================================
+function buildHeatmap() {
+  const row = document.getElementById('heatRow');
+  row.innerHTML = '';
+  for (let i = 0; i < 24; i++) {
+    const intensity = 0.1 + Math.random() * 0.9;
+    const g = Math.floor(intensity * 190 + 20);
+    const cell = document.createElement('div');
+    cell.className = 'heat-cell';
+    cell.style.background = `rgba(0,${g},60,0.8)`;
+    cell.title = String(i).padStart(2,'0') + ':00';
+    row.appendChild(cell);
+  }
+}
+
+// ================================================================
+// START / STOP
+// ================================================================
+async function startBot() {
+  const raw = document.getElementById('tokenInput').value.trim();
+  const mint = extractMint(raw);
+  if (!mint) { flashError('Invalid address! Paste a mint address or pump.fun URL'); return; }
+  if (running) stopBot();
+
+  running = true; mintAddr = mint;
+  priceHistory = []; seenTxs.clear();
+  realBuys = 0; realSells = 0;
+  simPnl = 0; simWins = 0; simLosses = 0; simTrades = 0; simOrders = [];
+  balUsd = START_BALANCE_USD;
+  sessionStart = Date.now();
+
+  // Reset UI
+  document.getElementById('tName').textContent = '...';
+  document.getElementById('tAddr').textContent = mint;
+  document.getElementById('tokenLoading').classList.remove('hidden');
+  document.getElementById('tradeFeed').innerHTML =
+    '<div style="padding:30px;text-align:center;color:var(--dim);font-size:10px;letter-spacing:2px"><div class="spin24" style="margin:0 auto 10px"></div>LOADING REAL DATA...</div>';
+  document.getElementById('statusPill').className = 'pill pill-active';
+  document.getElementById('statusPill').innerHTML = '<span class="scanning-ring"></span>ACTIVE';
+  ['dexDot','pumpDot','d1','d2'].forEach(id => setDot(id, 'loading'));
+  // Initialise balance display
+  document.getElementById('balTotal').textContent = '$' + balUsd.toFixed(2);
+  document.getElementById('balTotalSol').textContent = (balUsd / SOL_PRICE).toFixed(3) + ' SOL';
+  document.getElementById('balPnl').textContent = '+$0.00';
+  document.getElementById('balPnlPct').textContent = '+0.0% ROI';
+  document.getElementById('balWinRate').textContent = '—';
+  addLog('info', 'Starting — ' + shortAddr(mint));
+
+  // Initial fetches
+  try {
+    await fetchDexScreener(mint);
+    addLog('ok', 'DexScreener: price & market data loaded');
+  } catch(e) {
+    setDot('dexDot','err'); setDot('d1','err');
+    addLog('err', 'DexScreener: ' + e.message);
+    flashError('DexScreener unavailable: ' + e.message);
+  }
+
+  try { await fetchPumpCoin(mint); } catch(e) {}
+
+  let pumpAvail = true;
+  try {
+    await fetchPumpTrades(mint);
+    addLog('ok', 'Pump.fun: live trades loaded');
+  } catch(e) {
+    pumpAvail = false;
+    setDot('pumpDot','err'); setDot('d2','err');
+    addLog('warn', 'Pump.fun API: ' + e.message + ' — using SIM trades');
+  }
+
+  buildHeatmap(); buildClusters(); animatePsych(); updateDecision(); updateBalance();
+
+  // Polling
+  const iv1 = setInterval(async () => {
+    if (!running) return;
+    try { await fetchDexScreener(mint); } catch(e) {}
+  }, POLL_DEX_MS);
+
+  const iv2 = setInterval(async () => {
+    if (!running) return;
+    if (pumpAvail) {
+      try { await fetchPumpTrades(mint); }
+      catch(e) { pumpAvail = false; renderSimTrade(); }
+    } else {
+      renderSimTrade();
+    }
+  }, POLL_PUMP_MS);
+
+  const iv3 = setInterval(() => {
+    if (!running) return;
+    animatePsych(); updateDecision(); buildClusters(); updateBalance();
+  }, 4500);
+
+  const iv4 = setInterval(() => { if (running) drawChart(); }, 500);
+
+  // Session timer update (every second)
+  const iv5 = setInterval(() => {
+    if (!running || !sessionStart) return;
+    const elapsed = Math.floor((Date.now() - sessionStart) / 1000);
+    const mm = String(Math.floor(elapsed / 60)).padStart(2,'0');
+    const ss = String(elapsed % 60).padStart(2,'0');
+    document.getElementById('balSessionTime').textContent = `SESSION: ${mm}:${ss}`;
+  }, 1000);
+
+  intervals = [iv1, iv2, iv3, iv4, iv5];
+  addLog('ok', 'Bot active — monitoring ' + shortAddr(mint));
+}
+
+function stopBot() {
+  running = false;
+  intervals.forEach(clearInterval); intervals = [];
+  const sp = document.getElementById('statusPill');
+  sp.className = 'pill pill-idle'; sp.textContent = 'STOPPED';
+  document.getElementById('chartRing').style.display = 'none';
+  const da = document.getElementById('decisionAction');
+  da.textContent = 'STOPPED ■'; da.style.color = 'var(--dim)'; da.style.textShadow = 'none';
+  addLog('warn', 'Bot stopped');
+}
+
+// Copy mint on click
+document.getElementById('tAddr').addEventListener('click', function() {
+  if (!mintAddr) return;
+  navigator.clipboard.writeText(mintAddr).then(() => {
+    this.style.color = 'var(--green)';
+    setTimeout(() => this.style.color = '', 1200);
+  });
+});
+</script>
+</body>
+</html>
